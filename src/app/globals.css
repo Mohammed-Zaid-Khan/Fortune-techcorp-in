@@ -1,26 +1,380 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ *
+ * Motion-tier variants.
+ * <html data-motion="full|lite|minimal|reduced"> is set by an inline
+ * script before first paint (see layout.tsx) and kept in sync by
+ * lib/motion-store.ts. CSS layout that depends on the motion tier
+ * (pinned vs swipeable sections, sticky stacks) keys off these so the
+ * server markup never depends on JS.
+ *   full    desktop, fine pointer, no reduced-motion  → pins, Lenis, cursor
+ *   lite    ≥768px or touch tablet                    → reveals + parallax
+ *   minimal phones                                    → light reveals only
+ *   reduced prefers-reduced-motion                    → no motion
+ * `calm:` = anything that is not `full`.
+ * ------------------------------------------------------------------ */
+@custom-variant full (:where([data-motion="full"]) &);
+@custom-variant calm (:where([data-motion]:not([data-motion="full"])) &);
+@custom-variant still (:where([data-motion="reduced"]) &);
+/* no parallax available (phones + reduced motion) */
+@custom-variant flat (:where([data-motion="minimal"], [data-motion="reduced"]) &);
+
+/* ------------------------------------------------------------------ *
+ * Design tokens - Fortune Techcorp brand colour system
+ * Light is the document default. Any element carrying data-theme
+ * re-maps the semantic tokens, so components never hard-code a theme.
+ *
+ * Brand palette (derived from official Fortune Techcorp logo):
+ *   Primary:   Electric Yellow  #FFF500
+ *   Secondary: Charcoal Black   #1E1A17
+ *   Accents:   Orange #F28C28 · Green #72C943 · Purple #9860A8 · Blue #168BCB
+ * ------------------------------------------------------------------ */
+:root,
+[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-2: #f7f5ee;
+  --surface: #ffffff;
+  --fg: #1e1a17;
+  --fg-2: #5a544e;
+  --line: rgba(30, 26, 23, 0.12);
+  --accent-text: var(--accent-ink); /* #FFF500 fails contrast as text on light */
+  --focus: var(--fg);
+}
+
+[data-theme="dark"] {
+  --bg: #1e1a17;
+  --bg-2: #27221e;
+  --surface: #302a25;
+  --fg: #faf9f5;
+  --fg-2: #b8b2aa;
+  --line: rgba(250, 249, 245, 0.14);
+  --accent-text: var(--accent);
+  --focus: var(--accent);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --brand-yellow: #fff500;
+  --brand-charcoal: #1e1a17;
+  --brand-orange: #f28c28;
+  --brand-green: #72c943;
+  --brand-purple: #9860a8;
+  --brand-blue: #168bcb;
+
+  --accent: var(--brand-yellow);
+  --accent-ink: #7a5c00;
+  --on-accent: var(--brand-charcoal);
+
+  /* Layout (mobile-first) */
+  --header-h: 4.25rem;
+  --stack-top: 5.5rem;
+  --gutter: clamp(1rem, 0.5rem + 3vw, 3.5rem);
+  --grid-gap: clamp(0.875rem, 0.5rem + 1.5vw, 2rem);
+  --section-y: clamp(4rem, 2.5rem + 7vw, 10.5rem);
+
+  /* Motion (CSS mirror of src/lib/motion.ts) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-hover: 0.24s;
+  --dur-button: 0.32s;
+  --dur-text: 0.8s;
+  --dur-image: 1.1s;
+  --dur-section: 1.1s;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (min-width: 768px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --header-h: 4.5rem;
+    --stack-top: 6.5rem;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-charcoal: var(--brand-charcoal);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-green: var(--brand-green);
+  --color-brand-purple: var(--brand-purple);
+  --color-brand-blue: var(--brand-blue);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-expo: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* ------------------------------------------------------------------ *
+ * Type scale - fluid, clamp()-based, mobile-first (safe at 320px).
+ * ------------------------------------------------------------------ */
+@theme {
+  --text-hero: clamp(2.25rem, 1rem + 7.5vw, 9.375rem); /* 36px → 150px */
+  --text-hero--line-height: 0.94;
+  --text-hero--letter-spacing: -0.035em;
+
+  --text-display: clamp(2rem, 1rem + 4.8vw, 6.25rem); /* 32px → 100px */
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.03em;
+
+  /* masthead: long hero statements (fits 2 lines on desktop); headline: section statements */
+  --text-masthead: clamp(1.9rem, 0.85rem + 4.8vw, 6.25rem);
+  --text-masthead--line-height: 0.97;
+  --text-masthead--letter-spacing: -0.035em;
+
+  --text-headline: clamp(1.75rem, 0.9rem + 3.6vw, 4.75rem);
+  --text-headline--line-height: 1.02;
+  --text-headline--letter-spacing: -0.03em;
+
+  --text-title: clamp(1.5rem, 1.05rem + 2vw, 3.25rem);
+  --text-title--line-height: 1.08;
+  --text-title--letter-spacing: -0.02em;
+
+  --text-lead: clamp(1.0625rem, 0.95rem + 0.65vw, 1.625rem);
+  --text-lead--line-height: 1.45;
+
+  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem); /* 16 → 19px */
+  --text-body--line-height: 1.6;
+
+  --text-nav: clamp(0.8125rem, 0.78rem + 0.12vw, 0.9375rem); /* 13 → 15px */
+  --text-nav--line-height: 1.2;
+
+  --text-label: clamp(0.6875rem, 0.64rem + 0.1vw, 0.75rem); /* 11 → 12px */
+  --text-label--line-height: 1.2;
+}
+
+/* ------------------------------------------------------------------ *
+ * Base
+ * ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: #ffffff;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: auto;
+  }
+
+  body {
+    position: relative;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  [data-theme] {
+    background-color: var(--bg);
+    color: var(--fg);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Layout utilities
+ * ------------------------------------------------------------------ */
+@utility container-site {
+  width: 100%;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 4 cols (mobile) → 8 (tablet) → 12 (desktop) */
+@utility grid-12 {
+  display: grid;
+  column-gap: var(--grid-gap);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+@utility section-y {
+  padding-block: var(--section-y);
+}
+
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Clip wrapper used for mask reveals */
+@utility mask-clip {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ------------------------------------------------------------------ *
+ * Reveal system - initial hidden states.
+ * Only applied when JS is running (html.js) and motion is allowed
+ * (not html.reduced). Each has a CSS failsafe so content can never
+ * stay hidden if a script fails.
+ * ------------------------------------------------------------------ */
+@keyframes reveal-failsafe-visibility {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes reveal-failsafe-opacity {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes reveal-failsafe-clip {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.js:not(.reduced) [data-reveal="text"] {
+  visibility: hidden;
+  animation: reveal-failsafe-visibility 0s linear 3.5s forwards;
+}
+.js:not(.reduced) [data-reveal="fade"] {
+  opacity: 0;
+  animation: reveal-failsafe-opacity 0s linear 3.5s forwards;
+}
+.js:not(.reduced) [data-reveal="clip"] {
+  clip-path: inset(0 0 100% 0);
+  animation: reveal-failsafe-clip 0s linear 3.5s forwards;
+}
+
+/* ------------------------------------------------------------------ *
+ * Lenis
+ * ------------------------------------------------------------------ */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped,
+html.scroll-locked {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ *
+ * Custom cursor - native cursor only hidden where a label shows
+ * ------------------------------------------------------------------ */
+html.cursor-on [data-cursor] {
+  cursor: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * Marquee
+ * ------------------------------------------------------------------ */
+@keyframes marquee {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+.marquee-track {
+  min-width: 100%;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+  will-change: transform;
+}
+.marquee[data-pause="true"]:hover .marquee-track {
+  animation-play-state: paused;
+}
+[data-motion="reduced"] .marquee {
+  overflow-x: auto;
+}
+[data-motion="reduced"] .marquee-track {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * Accessibility
+ * ------------------------------------------------------------------ */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 200;
+  transform: translateY(-200%);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.6rem 1rem;
+  font-size: var(--text-nav);
+  font-weight: 500;
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* Marks content that still needs real, verified input (see src/data) */
+.ph-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border: 1px dashed currentColor;
+  border-radius: 999px;
+  padding: 0.15em 0.7em;
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
