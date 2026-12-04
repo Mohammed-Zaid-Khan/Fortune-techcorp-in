@@ -58,3 +58,4 @@ Before launch: set `NEXT_PUBLIC_SHOW_PLACEHOLDERS=false`, replace data, enable i
 
 See `ARCHITECTURE.md` (structure, data model) and `MOTION.md` (motion tiers, scroll, transitions).
 # Fortune-Techcorp-Website-by-Gowtham-K
+# Fortune-Techcorp-Website-by-Gowtham-K
