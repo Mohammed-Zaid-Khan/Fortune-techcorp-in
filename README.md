@@ -57,3 +57,4 @@ The built-in `/api/contact` route (`src/app/api/contact/route.ts`) only validate
 Before launch: set `NEXT_PUBLIC_SHOW_PLACEHOLDERS=false`, replace data, enable indexing.
 
 See `ARCHITECTURE.md` (structure, data model) and `MOTION.md` (motion tiers, scroll, transitions).
+# Fortune-Techcorp-Website-by-Gowtham-K
